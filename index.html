@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claasroom – Apps für den Unterricht</title>
+<meta name="description" content="Kostenlose Unterrichts-Apps für Tafel, Tablet und PC: digitale Tafel, Schüler-Tafel und digitales Labor. Ohne Anmeldung, ohne Tracking.">
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1a2233; --ink2:#4d5872; --ink3:#8590a8; --line:#dde3ee;
+  --accent:#3d5bd9; --accent-bg:#e9edfc;
+  --c-tafel:#3d5bd9; --c-schueler:#0f8a7a; --c-labor:#c2571a; --c-bald:#8590a8;
+  --shadow:0 1px 2px rgba(20,30,60,.06),0 6px 20px rgba(20,30,60,.06);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#11151f; --card:#1a2030; --ink:#e8ecf5; --ink2:#a8b2c8; --ink3:#6f7a93; --line:#2a3246;
+  --accent:#8ea4ff; --accent-bg:#232c48;
+  --c-tafel:#8ea4ff; --c-schueler:#4fd1bd; --c-labor:#ff9a5c; --c-bald:#6f7a93;
+  --shadow:none;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+header{padding:56px 0 28px}
+.marke{display:flex;align-items:center;gap:12px;font-weight:700;color:var(--ink2);font-size:15px;letter-spacing:.02em}
+.marke span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;font-size:18px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:18px 0 12px;letter-spacing:-.01em}
+.lead{font-size:19px;color:var(--ink2);max-width:640px;margin:0}
+.punkte{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.punkte li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:14.5px;color:var(--ink2)}
+.hinweis{display:flex;gap:12px;align-items:flex-start;margin:24px 0 0;padding:14px 18px;border-radius:14px;background:#fff4d6;border:1px solid #e8c25a;color:#5a4300;font-size:16.5px;max-width:720px}
+.hinweis span{font-size:22px;line-height:1.2}
+@media (prefers-color-scheme: dark){.hinweis{background:#3a2f10;border-color:#8a6d1f;color:#ffe3a1}}
+h2{font-size:22px;margin:40px 0 16px}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.karte{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;border-top:5px solid var(--farbe)}
+.kopf{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.symbol{position:relative;flex:none;width:56px;height:56px;border-radius:14px;background:color-mix(in srgb,var(--farbe) 14%,transparent);display:grid;place-items:center;font-size:28px;overflow:hidden}
+.symbol img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.karte h3{margin:0;font-size:20px;line-height:1.2}
+.fuer{font-size:14px;color:var(--farbe);font-weight:600;margin-top:2px}
+.karte p{margin:0 0 10px;color:var(--ink2)}
+.karte ul{margin:0 0 16px;padding-left:20px;color:var(--ink2);font-size:15.5px}
+.karte ul li{margin:2px 0}
+.geraete{font-size:14px;color:var(--ink3);margin:auto 0 14px}
+.knoepfe{display:flex;gap:10px;flex-wrap:wrap}
+.knopf{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;font-size:15.5px;border-radius:11px;padding:10px 16px;min-height:44px}
+.knopf.haupt{background:var(--farbe);color:#fff}
+@media (prefers-color-scheme: dark){.knopf.haupt{color:#11151f}}
+.knopf.neben{border:1px solid var(--line);color:var(--ink)}
+.knopf:hover{filter:brightness(1.08)}
+.knopf:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bald{border-style:dashed;border-top-style:solid;box-shadow:none;background:transparent}
+.bald .knopf{opacity:.55;pointer-events:none}
+.infos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:8px}
+.info{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.info h3{margin:0 0 6px;font-size:17px}
+.info p{margin:0;color:var(--ink2);font-size:15.5px}
+.baustelle{margin:10px 0 0;padding:8px 12px;border-radius:10px;border:1px dashed var(--farbe);color:var(--ink2);font-size:14.5px;background:color-mix(in srgb,var(--farbe) 8%,transparent)}
+footer{margin:48px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);color:var(--ink3);font-size:14px}
+footer a{color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="marke"><span>✎</span> Claasroom</div>
+  <h1>Apps für den Unterricht</h1>
+  <p class="lead">Kostenlose Werkzeuge für SMART Board, PC und iPad.</p>
+  <ul class="punkte">
+    <li>🔓 ohne Anmeldung</li>
+    <li>🚫 kein Tracking</li>
+    <li>💾 Daten bleiben auf dem Gerät</li>
+    <li>📶 läuft auch offline</li>
+  </ul>
+  <div class="hinweis" role="note">
+    <span aria-hidden="true">⚠️</span>
+    <div><strong>KI-generierte Inhalte!</strong> Bitte fachlich prüfen! Bitte Funktionen prüfen!</div>
+  </div>
+</header>
+
+<main>
+<h2>Die Apps</h2>
+<div class="raster">
+
+  <article class="karte" style="--farbe:var(--c-tafel)">
+    <div class="kopf">
+      <div class="symbol">🖍️<img src="https://claasroom1.github.io/tafel/app/icons/icon-192.png" alt="" onerror="this.remove()"></div>
+      <div><h3>Tafel-App</h3><div class="fuer">für Lehrkräfte</div></div>
+    </div>
+    <p>Digitale Tafel zum Schreiben, Zeigen und Üben – direkt im Unterricht am Board.</p>
+    <ul>
+      <li>Stift, Formen, Geodreieck, Zirkel, Rechner</li>
+      <li>Übungen: Zuordnen, Lückentext, Memory, Quiz</li>
+      <li>Timer, Zufall, Gruppen, Ampel</li>
+    </ul>
+    <div class="geraete">SMART Board · PC · iPad mit Apple Pencil</div>
+    <div class="knoepfe">
+      <a class="knopf haupt" href="https://claasroom1.github.io/tafel/">Öffnen ›</a>
+      <a class="knopf neben" href="https://github.com/claasroom1/tafel#readme">Anleitung & Download</a>
+    </div>
+  </article>
+
+  <article class="karte" style="--farbe:var(--c-schueler)">
+    <div class="kopf">
+      <div class="symbol">📓<img src="https://claasroom1.github.io/Notebook/app/icons/icon-192.png" alt="" onerror="this.remove()"></div>
+      <div><h3>Tafel für Schüler</h3><div class="fuer">für Schülerinnen und Schüler</div></div>
+    </div>
+    <p>Die Tafel als Heft fürs Tablet: schreiben, zeichnen, messen und üben – ohne vorgegebene Lösungen.</p>
+    <ul>
+      <li>Fürs iPad mit Stift optimiert</li>
+      <li>Formen, Messen, Aufgaben zum Üben</li>
+      <li>Speichert nur auf dem eigenen Gerät</li>
+    </ul>
+    <div class="geraete">iPad · Tablet · PC</div>
+    <div class="knoepfe">
+      <a class="knopf haupt" href="https://claasroom1.github.io/Notebook/">Öffnen ›</a>
+      <a class="knopf neben" href="https://github.com/claasroom1/Notebook#readme">Anleitung</a>
+    </div>
+  </article>
+
+  <article class="karte" style="--farbe:var(--c-labor)">
+    <div class="kopf">
+      <div class="symbol">🧪<img src="https://claasroom1.github.io/digitales_labor/app/icons/icon-192.png" alt="" onerror="this.remove()"></div>
+      <div><h3>Digitales Labor</h3><div class="fuer">für Physik, Chemie, Biologie, Technik</div></div>
+    </div>
+    <p>Über 120 interaktive Versuche und Fachzeichnungen – zum Vorführen an der Tafel oder selbst Ausprobieren am Tablet.</p>
+    <div class="baustelle" role="note">🚧 <strong>Noch in Arbeit:</strong> Das Labor wächst ständig – und manche Seiten bringen einen bestimmt noch zum Lachen. 😄</div>
+    <ul>
+      <li>Versuche nach Fach, Bereich und Jahrgang</li>
+      <li>Messen mit den echten Sensoren des Tablets</li>
+      <li>Sicherheit im Fachraum, Skelette, Zellen</li>
+    </ul>
+    <div class="geraete">SMART Board · PC · iPad · Handy</div>
+    <div class="knoepfe">
+      <a class="knopf haupt" href="https://claasroom1.github.io/digitales_labor/">Öffnen ›</a>
+      <a class="knopf neben" href="https://github.com/claasroom1/digitales_labor#readme">Anleitung & Download</a>
+    </div>
+  </article>
+
+  <article class="karte bald" style="--farbe:var(--c-bald)">
+    <div class="kopf">
+      <div class="symbol">➕</div>
+      <div><h3>Weitere Apps</h3><div class="fuer">folgen nach und nach</div></div>
+    </div>
+    <p>Hier kommen weitere Werkzeuge dazu, zum Beispiel Mathe-Lernbüros zum selbstständigen Üben.</p>
+    <div class="geraete">&nbsp;</div>
+    <div class="knoepfe"><span class="knopf neben">Bald verfügbar</span></div>
+  </article>
+
+</div>
+
+<h2>Gut zu wissen</h2>
+<div class="infos">
+  <div class="info">
+    <h3>📲 Wie eine App installieren</h3>
+    <p>iPad: in Safari öffnen › Teilen › „Zum Home-Bildschirm“. PC: in Edge öffnen › „App installieren“. Danach läuft alles auch ohne Internet.</p>
+  </div>
+  <div class="info">
+    <h3>🔒 Datenschutz</h3>
+    <p>Die Apps senden keine Eingaben an einen Server. Alles wird nur im Browser des eigenen Geräts gespeichert. Die Seiten liegen bei GitHub Pages; GitHub verarbeitet beim Aufruf technisch nötige Daten wie die IP-Adresse (<a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>).</p>
+  </div>
+  <div class="info">
+    <h3>🏫 Für die Schule</h3>
+    <p>Bitte keine Schülerdaten in fremde Geräte eingeben. Für jede App gibt es auf GitHub eine Anleitung und einen Download für Windows-PCs und SMART Boards.</p>
+  </div>
+</div>
+</main>
+
+<footer>
+  Ohne Gewähr · Lizenzen und Bildnachweise stehen jeweils bei der App auf GitHub ·
+  Hinweise und Wünsche: über „Issues“ im jeweiligen <a href="https://github.com/claasroom1">GitHub-Projekt</a>
+</footer>
+
+</div>
+</body>
+</html>
