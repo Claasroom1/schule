@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotoliste</title>
+<style>
+  :root{
+    --blau:#1f5fa8; --blau-hell:#e8f0fa; --rand:#cfd6df; --text:#1d2430; --grau:#6b7685;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:var(--text);background:#eef1f5}
+  header{background:var(--blau);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0 12px 0 0;font-weight:600}
+  header button, header label.knopf{background:#fff;color:var(--blau);border:0;border-radius:6px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer}
+  header button:hover, header label.knopf:hover{background:var(--blau-hell)}
+  header button.haupt{background:#ffd34d;color:#3a2c00}
+  header .trenner{width:1px;align-self:stretch;background:rgba(255,255,255,.35)}
+  .layout{display:flex;gap:18px;padding:18px;align-items:flex-start}
+  aside{width:290px;flex:none;background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08);position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  aside h2{font-size:15px;margin:14px 0 8px;color:var(--blau)}
+  aside h2:first-child{margin-top:0}
+  .zeile{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;font-size:14px}
+  .zeile input[type=number]{width:70px;padding:4px 6px;border:1px solid var(--rand);border-radius:5px;font-size:14px}
+  .zeile select{padding:4px 6px;border:1px solid var(--rand);border-radius:5px;font-size:14px;max-width:150px}
+  aside input[type=text], aside textarea{width:100%;padding:6px 8px;border:1px solid var(--rand);border-radius:5px;font-size:14px;font-family:inherit}
+  aside textarea{height:110px;resize:vertical}
+  .hinweis{font-size:12.5px;color:var(--grau);line-height:1.4;margin:6px 0}
+  .warnung{font-size:13px;color:#a1380c;background:#fff1e8;border-radius:6px;padding:6px 8px;margin:8px 0;display:none}
+  main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .blatt{background:#fff;width:21cm;min-height:29.7cm;padding:1.5cm;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .blatt h2.titel{text-align:center;margin:0 0 .6cm;font-size:18pt;font-family:Arial,sans-serif}
+  .leer{border:3px dashed var(--rand);border-radius:12px;padding:50px 20px;text-align:center;color:var(--grau);font-size:16px;line-height:1.6}
+  .leer strong{color:var(--text)}
+  #raster{display:grid;justify-content:center}
+  .karte{display:flex;align-items:center;break-inside:avoid;page-break-inside:avoid;position:relative}
+  .karte.pos-unten{flex-direction:column}
+  .karte.pos-oben{flex-direction:column-reverse}
+  .karte.pos-rechts{flex-direction:row}
+  .karte.pos-links{flex-direction:row-reverse}
+  .bildbox{position:relative;overflow:hidden;background:#f3f5f8;flex:none}
+  .bildbox.rahmen{outline:1px solid #8a94a3;outline-offset:-1px}
+  .bildbox img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+  .bildbox.verschiebbar img{cursor:grab}
+  .bildbox.verschiebbar img:active{cursor:grabbing}
+  .bildbox .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:24px;cursor:pointer;opacity:0;transition:opacity .15s}
+  .karte:hover .x{opacity:1}
+  .namebox{font-family:Arial,sans-serif}
+  .pos-unten .namebox{margin-top:.15cm;text-align:center}
+  .pos-oben .namebox{margin-bottom:.15cm;text-align:center}
+  .pos-rechts .namebox{margin-left:.3cm;text-align:left}
+  .pos-links .namebox{margin-right:.3cm;text-align:right}
+  .namebox input{font:inherit;color:inherit;text-align:inherit;width:100%;border:1px dashed #b9c3d0;border-radius:4px;padding:2px 4px;background:#fbfcfe;display:block}
+  .namebox input + input{margin-top:2px}
+  .druckname{white-space:pre-line}
+  .namebox input:focus{outline:2px solid var(--blau);border-color:transparent;background:#fff}
+  .namebox input.fehlt{border-color:#e08a5a;background:#fff6f0}
+  .druckname{display:none}
+  .meldung{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2430;color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .meldung.an{opacity:1}
+  body.ziehen .blatt{outline:4px dashed var(--blau);outline-offset:-10px}
+  @page{size:A4;margin:1.5cm}
+  @media print{
+    body{background:#fff}
+    header, aside, .meldung, .x, .leer{display:none !important}
+    .layout{padding:0;display:block}
+    .blatt{width:auto;min-height:0;padding:0;box-shadow:none}
+    .namebox input{display:none}
+    .druckname{display:inline}
+    .bildbox{background:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📷 Fotoliste</h1>
+  <label class="knopf haupt" style="background:#ffd34d;color:#3a2c00">Bilder hinzufügen …<input type="file" id="dateiwahl" accept="image/*" multiple hidden></label>
+  <button id="sortieren">A–Z sortieren</button>
+  <span class="trenner"></span>
+  <button id="drucken">Drucken / PDF</button>
+  <button id="word">Word (.docx)</button>
+  <span class="trenner"></span>
+  <button id="speichern">Liste speichern</button>
+  <label class="knopf">Liste öffnen<input type="file" id="oeffnen" accept=".json,application/json" hidden></label>
+  <button id="leeren">Alles leeren</button>
+</header>
+
+<div class="layout">
+  <aside>
+    <h2>Überschrift</h2>
+    <input type="text" id="titel" placeholder="z. B. Klasse 7b – 2026/27">
+
+    <h2>Bildgröße</h2>
+    <div class="zeile"><span>Breite (cm)</span><input type="number" id="breite" min="1" max="18" step="0.1"></div>
+    <div class="zeile"><span>Höhe (cm)</span><input type="number" id="hoehe" min="1" max="25" step="0.1"></div>
+    <div class="zeile"><span>Anpassung</span>
+      <select id="modus">
+        <option value="cover">zuschneiden (füllt Rahmen)</option>
+        <option value="contain">ganz zeigen (Ränder)</option>
+      </select></div>
+    <div class="zeile"><span>Rahmen ums Bild</span><input type="checkbox" id="rahmen"></div>
+    <p class="hinweis">Beim Zuschneiden kannst du den Ausschnitt jedes Bildes mit der Maus verschieben.</p>
+
+    <h2>Anordnung</h2>
+    <div class="zeile"><span>Spalten</span><input type="number" id="spalten" min="1" max="6" step="1"></div>
+    <div class="zeile"><span>Abstand Spalten (cm)</span><input type="number" id="abstandX" min="0" max="10" step="0.1"></div>
+    <div class="zeile"><span>Abstand Zeilen (cm)</span><input type="number" id="abstandY" min="0" max="10" step="0.1"></div>
+    <div id="breitenwarnung" class="warnung"></div>
+
+    <h2>Name</h2>
+    <div class="zeile"><span>Position</span>
+      <select id="position">
+        <option value="unten">unter dem Bild</option>
+        <option value="oben">über dem Bild</option>
+        <option value="rechts">rechts daneben</option>
+        <option value="links">links daneben</option>
+      </select></div>
+    <div class="zeile"><span>Anzeige</span>
+      <select id="namensformat">
+        <option value="vn">Vorname Nachname</option>
+        <option value="nv">Nachname, Vorname</option>
+        <option value="zwei">Vorname / Nachname (2 Zeilen)</option>
+        <option value="v">nur Vorname</option>
+      </select></div>
+    <div class="zeile" id="zeileNamensbreite"><span>Breite Namensfeld (cm)</span><input type="number" id="namensbreite" min="1" max="15" step="0.1"></div>
+    <div class="zeile"><span>Schriftgröße (pt)</span><input type="number" id="schrift" min="6" max="40" step="1"></div>
+    <div class="zeile"><span>fett</span><input type="checkbox" id="fett"></div>
+
+    <h2>Sortieren</h2>
+    <div class="zeile"><span>nach</span>
+      <select id="sortart">
+        <option value="nachname">Nachname</option>
+        <option value="vorname">Vorname</option>
+      </select></div>
+    <p class="hinweis">Bild, Vor- und Nachname bleiben beim Sortieren immer zusammen.</p>
+
+    <h2>Klassenliste (optional)</h2>
+    <textarea id="klassenliste" placeholder="Ein Kind pro Zeile, z. B.&#10;Anna Müller&#10;oder: Müller, Anna"></textarea>
+    <p class="hinweis">Die Namen erscheinen beim Eintippen als Vorschlag. Wählst du im Vornamen-Feld einen ganzen Namen aus der Liste, wird er automatisch auf Vor- und Nachname verteilt.</p>
+    <p class="hinweis">Tipp: <b>Enter</b> springt zum nächsten Feld.</p>
+  </aside>
+
+  <main>
+    <div class="blatt" id="blatt">
+      <h2 class="titel" id="titelAnzeige" hidden></h2>
+      <div id="leer" class="leer">
+        <strong>Bilder hierher ziehen</strong> oder oben auf „Bilder hinzufügen …“ klicken.<br>
+        Mehrere Bilder auf einmal markieren ist möglich (Strg + A im Ordner).<br>
+        Heißt eine Datei schon wie das Kind (z. B. <i>Anna Müller.jpg</i>), wird der Name übernommen.
+      </div>
+      <div id="raster"></div>
+    </div>
+  </main>
+</div>
+<datalist id="namensvorschlaege"></datalist>
+<datalist id="nachnamenvorschlaege"></datalist>
+<div class="meldung" id="meldung"></div>
+
+<script>
+"use strict";
+// ---------- Zustand ----------
+const STANDARD = {titel:"", breite:4, hoehe:5, modus:"cover", rahmen:false, spalten:2, abstandX:1.5, abstandY:0.6,
+                  position:"unten", namensbreite:4, schrift:12, fett:true, sortart:"nachname", klassenliste:"", namensformat:"vn"};
+let E = Object.assign({}, STANDARD);
+try { Object.assign(E, JSON.parse(localStorage.getItem("fotoliste-einstellungen") || "{}")); } catch(e) {}
+let eintraege = [];   // {id, name, src, w, h, px, py}
+let naechsteId = 1;
+
+const $ = id => document.getElementById(id);
+const raster = $("raster");
+
+function einstellungenSichern(){ try{ localStorage.setItem("fotoliste-einstellungen", JSON.stringify(E)); }catch(e){} }
+function melden(t){ const m=$("meldung"); m.textContent=t; m.classList.add("an"); clearTimeout(melden.t); melden.t=setTimeout(()=>m.classList.remove("an"),2200); }
+
+// ---------- Einstellungen <-> Formular ----------
+const felder = ["titel","breite","hoehe","modus","rahmen","spalten","abstandX","abstandY","position","namensbreite","schrift","fett","sortart","klassenliste","namensformat"];
+function formularFuellen(){
+  for(const f of felder){ const el=$(f); if(el.type==="checkbox") el.checked=!!E[f]; else el.value=E[f]; }
+}
+for(const f of felder){
+  $(f).addEventListener("input", ()=>{
+    const el=$(f);
+    if(el.type==="checkbox") E[f]=el.checked;
+    else if(el.type==="number"){ const v=parseFloat(el.value.replace(",", ".")); if(isNaN(v)||v<=0&&f!=="abstandX"&&f!=="abstandY") return; E[f]=v; }
+    else E[f]=el.value;
+    einstellungenSichern();
+    if(f==="klassenliste") vorschlaegeAktualisieren(); else zeichnen();
+  });
+}
+
+// "Anna Müller" oder "Müller, Anna" -> {vorname, nachname}
+function nameTeilen(text){
+  const n=String(text||"").replace(/\s+/g," ").trim();
+  if(!n) return {vorname:"",nachname:""};
+  if(n.includes(",")){ const [nach,...vor]=n.split(","); return {vorname:vor.join(",").trim(), nachname:nach.trim()}; }
+  const w=n.split(" ");
+  if(w.length===1) return {vorname:w[0], nachname:""};
+  return {vorname:w.slice(0,-1).join(" "), nachname:w[w.length-1]};
+}
+function klassenlisteNamen(){ return E.klassenliste.split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }
+function vorschlaegeAktualisieren(){
+  const dl=$("namensvorschlaege"), dn=$("nachnamenvorschlaege"); dl.innerHTML=""; dn.innerHTML="";
+  const liste=klassenlisteNamen(), nach=new Set();
+  liste.forEach(n=>{
+    const t=nameTeilen(n), o=document.createElement("option");
+    o.value=(t.vorname+" "+t.nachname).trim(); dl.appendChild(o);
+    if(t.nachname) nach.add(t.nachname);
+  });
+  [...nach].forEach(n=>{ const o=document.createElement("option"); o.value=n; dn.appendChild(o); });
+}
+function anzeigeName(en, zeilenumbruch="\n"){
+  const v=(en.vorname||"").trim(), n=(en.nachname||"").trim();
+  if(E.namensformat==="v") return v||n;
+  if(E.namensformat==="nv") return n&&v ? n+", "+v : (n||v);
+  if(E.namensformat==="zwei") return [v,n].filter(Boolean).join(zeilenumbruch);
+  return [v,n].filter(Boolean).join(" ");
+}
+
+// ---------- Bilder laden ----------
+function nameAusDatei(dateiname){
+  let n = dateiname.replace(/\.[^.]+$/,"").replace(/[_]+/g," ").replace(/\s+/g," ").trim();
+  if(/^(img|dsc|dscn|pxl|photo|foto|bild|image|whatsapp|scan|p\d|vid)\b/i.test(n) || /^\d/.test(n) || !/[a-zäöüß]{2}/i.test(n)) return nameTeilen("");
+  return nameTeilen(n);
+}
+function bildLaden(datei){
+  return new Promise(resolve=>{
+    const url=URL.createObjectURL(datei);
+    const img=new Image();
+    img.onload=()=>{
+      const max=1400, f=Math.min(1, max/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement("canvas");
+      c.width=Math.round(img.naturalWidth*f); c.height=Math.round(img.naturalHeight*f);
+      const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve({id:naechsteId++, ...nameAusDatei(datei.name), src:c.toDataURL("image/jpeg",0.9), w:c.width, h:c.height, px:50, py:30});
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); resolve(null); };
+    img.src=url;
+  });
+}
+async function dateienHinzufuegen(liste){
+  const bilder=[...liste].filter(d=>d.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(d.name));
+  if(!bilder.length){ melden("Keine Bilddateien gefunden."); return; }
+  melden(`${bilder.length} Bild(er) werden geladen …`);
+  let fehler=0;
+  for(const d of bilder){ const e=await bildLaden(d); if(e) eintraege.push(e); else fehler++; }
+  zeichnen();
+  melden(fehler ? `${bilder.length-fehler} geladen, ${fehler} ließen sich nicht öffnen (z. B. HEIC vom iPhone).` : `${bilder.length} Bild(er) eingefügt.`);
+  const erstesLeeres=raster.querySelector("input.fehlt"); if(erstesLeeres) erstesLeeres.focus();
+}
+$("dateiwahl").addEventListener("change", e=>{ dateienHinzufuegen(e.target.files); e.target.value=""; });
+document.addEventListener("dragover", e=>{ if([...e.dataTransfer.types].includes("Files")){ e.preventDefault(); document.body.classList.add("ziehen"); } });
+document.addEventListener("dragleave", e=>{ if(!e.relatedTarget) document.body.classList.remove("ziehen"); });
+document.addEventListener("drop", e=>{ if(e.dataTransfer.files.length){ e.preventDefault(); document.body.classList.remove("ziehen"); dateienHinzufuegen(e.dataTransfer.files); } });
+
+// ---------- Darstellung ----------
+const istSeitlich = () => E.position==="links" || E.position==="rechts";
+function kartenBreite(){ return E.breite + (istSeitlich() ? E.namensbreite + 0.3 : 0); }
+
+function zeichnen(){
+  $("titelAnzeige").hidden = !E.titel.trim(); $("titelAnzeige").textContent = E.titel.trim();
+  $("leer").style.display = eintraege.length ? "none" : "";
+  $("zeileNamensbreite").style.display = istSeitlich() ? "" : "none";
+
+  raster.style.gridTemplateColumns = `repeat(${Math.max(1,Math.round(E.spalten))}, max-content)`;
+  raster.style.columnGap = E.abstandX+"cm";
+  raster.style.rowGap = E.abstandY+"cm";
+
+  const gesamt = Math.round(E.spalten)*kartenBreite() + (Math.round(E.spalten)-1)*E.abstandX;
+  const w=$("breitenwarnung");
+  if(gesamt>18.01){ w.style.display="block"; w.textContent=`Achtung: Die Reihe ist ${gesamt.toFixed(1).replace(".",",")} cm breit – auf A4 passen nur 18 cm. Bilder, Abstand oder Spalten verkleinern.`; }
+  else w.style.display="none";
+
+  raster.innerHTML="";
+  eintraege.forEach((en,i)=>raster.appendChild(karteBauen(en,i)));
+}
+
+function karteBauen(en,i){
+  const k=document.createElement("div");
+  k.className="karte pos-"+E.position;
+
+  const box=document.createElement("div");
+  box.className="bildbox"+(E.rahmen?" rahmen":"")+(E.modus==="cover"?" verschiebbar":"");
+  box.style.width=E.breite+"cm"; box.style.height=E.hoehe+"cm";
+  const img=document.createElement("img");
+  img.src=en.src; img.alt=anzeigeName(en," "); img.draggable=false;
+  img.style.objectFit=E.modus;
+  img.style.objectPosition=E.modus==="cover" ? `${en.px}% ${en.py}%` : "50% 50%";
+  box.appendChild(img);
+  if(E.modus==="cover") ausschnittVerschiebbar(img,box,en);
+
+  const x=document.createElement("button"); x.className="x"; x.title="Bild entfernen"; x.textContent="×";
+  x.onclick=()=>{ eintraege=eintraege.filter(e=>e!==en); zeichnen(); };
+  box.appendChild(x);
+
+  const nb=document.createElement("div"); nb.className="namebox";
+  nb.style.fontSize=E.schrift+"pt"; nb.style.fontWeight=E.fett?"bold":"normal";
+  nb.style.width = istSeitlich() ? E.namensbreite+"cm" : E.breite+"cm";
+  const span=document.createElement("span"); span.className="druckname"; span.textContent=anzeigeName(en);
+  const feld=(schluessel,platzhalter,liste)=>{
+    const inp=document.createElement("input");
+    inp.type="text"; inp.value=en[schluessel]||""; inp.placeholder=platzhalter; inp.setAttribute("list",liste);
+    inp.className=inp.value.trim()?"":"fehlt";
+    inp.addEventListener("keydown",ev=>{
+      if(ev.key==="Enter"){ ev.preventDefault(); const alle=[...raster.querySelectorAll(".namebox input")]; const n=alle[alle.indexOf(inp)+1]; if(n){ n.focus(); n.select(); } else inp.blur(); }
+    });
+    return inp;
+  };
+  const inpV=feld("vorname","Vorname","namensvorschlaege");
+  const inpN=feld("nachname","Nachname","nachnamenvorschlaege");
+  const aktualisieren=()=>{
+    en.vorname=inpV.value; en.nachname=inpN.value;
+    inpV.classList.toggle("fehlt",!inpV.value.trim()); inpN.classList.toggle("fehlt",!inpN.value.trim());
+    span.textContent=anzeigeName(en); img.alt=anzeigeName(en," ");
+  };
+  inpV.addEventListener("input",()=>{
+    // ganzer Name aus der Klassenliste gewählt -> aufteilen
+    const t=inpV.value.trim();
+    if(t.includes(" ") && klassenlisteNamen().some(n=>{ const x=nameTeilen(n); return (x.vorname+" "+x.nachname).trim()===t; })){
+      const x=nameTeilen(t); inpV.value=x.vorname; inpN.value=x.nachname;
+    }
+    aktualisieren();
+  });
+  inpN.addEventListener("input",aktualisieren);
+  nb.append(inpV,inpN,span);
+  k.append(box,nb);
+  return k;
+}
+
+// Bildausschnitt mit der Maus verschieben (wie CSS object-position)
+function ausschnittVerschiebbar(img,box,en){
+  img.addEventListener("pointerdown",ev=>{
+    ev.preventDefault(); img.setPointerCapture(ev.pointerId);
+    const bw=box.clientWidth, bh=box.clientHeight, s=Math.max(bw/en.w, bh/en.h);
+    const ueberX=en.w*s-bw, ueberY=en.h*s-bh;
+    const sx=ev.clientX, sy=ev.clientY, px0=en.px, py0=en.py;
+    const bewegen=e=>{
+      if(ueberX>0.5) en.px=Math.min(100,Math.max(0, px0-(e.clientX-sx)/ueberX*100));
+      if(ueberY>0.5) en.py=Math.min(100,Math.max(0, py0-(e.clientY-sy)/ueberY*100));
+      img.style.objectPosition=`${en.px}% ${en.py}%`;
+    };
+    const ende=()=>{ img.removeEventListener("pointermove",bewegen); img.removeEventListener("pointerup",ende); img.removeEventListener("pointercancel",ende); };
+    img.addEventListener("pointermove",bewegen); img.addEventListener("pointerup",ende); img.addEventListener("pointercancel",ende);
+  });
+}
+
+// ---------- Sortieren ----------
+function sortSchluessel(en){
+  const vor=(en.vorname||"").trim(), nach=(en.nachname||"").trim();
+  const erst = E.sortart==="vorname" ? (vor||nach) : (nach||vor);
+  if(!erst) return "￿";
+  return E.sortart==="vorname" ? vor+" "+nach : nach+" "+vor;
+}
+$("sortieren").onclick=()=>{
+  if(!eintraege.length) return;
+  const ohne=eintraege.filter(e=>!(e.vorname||"").trim() && !(e.nachname||"").trim()).length;
+  eintraege.sort((a,b)=>sortSchluessel(a).localeCompare(sortSchluessel(b),"de",{sensitivity:"base"}));
+  zeichnen();
+  melden(`Nach ${E.sortart==="vorname"?"Vornamen":"Nachnamen"} sortiert`+(ohne?` – ${ohne} Bild(er) ohne Namen stehen am Ende.`:"."));
+};
+
+// ---------- Drucken / PDF ----------
+$("drucken").onclick=()=>{
+  if(!eintraege.length){ melden("Noch keine Bilder eingefügt."); return; }
+  melden("Im Druckfenster „Als PDF speichern“ wählen, um ein PDF zu bekommen.");
+  setTimeout(()=>window.print(),300);
+};
+
+// ---------- Speichern / Öffnen ----------
+function herunterladen(blob,dateiname){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=dateiname;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+}
+function dateiBasis(){ return (E.titel.trim()||"Fotoliste").replace(/[\\/:*?"<>|]+/g,"-").slice(0,80); }
+$("speichern").onclick=()=>{
+  if(!eintraege.length){ melden("Die Liste ist noch leer."); return; }
+  const daten={app:"Fotoliste",version:2,einstellungen:E,eintraege:eintraege.map(({vorname,nachname,src,w,h,px,py})=>({vorname,nachname,src,w,h,px,py}))};
+  herunterladen(new Blob([JSON.stringify(daten)],{type:"application/json"}), dateiBasis()+".json");
+  geaendert=false;
+};
+$("oeffnen").addEventListener("change",async e=>{
+  const d=e.target.files[0]; e.target.value=""; if(!d) return;
+  try{
+    const daten=JSON.parse(await d.text());
+    if(daten.app!=="Fotoliste") throw 0;
+    if(eintraege.length && !confirm("Die aktuelle Liste wird ersetzt. Fortfahren?")) return;
+    E=Object.assign({},STANDARD,daten.einstellungen||{});
+    eintraege=(daten.eintraege||[]).map(x=>{
+      const en=Object.assign({id:naechsteId++,px:50,py:30,vorname:"",nachname:""},x);
+      if(x.name!==undefined && x.vorname===undefined){ Object.assign(en,nameTeilen(x.name)); } // ältere Listen mit einem Namensfeld
+      delete en.name; return en;
+    });
+    formularFuellen(); vorschlaegeAktualisieren(); einstellungenSichern(); zeichnen();
+    melden(`${eintraege.length} Einträge geöffnet.`);
+  }catch(err){ melden("Diese Datei ist keine gespeicherte Fotoliste."); }
+});
+$("leeren").onclick=()=>{
+  if(!eintraege.length) return;
+  if(confirm("Alle Bilder und Namen entfernen? (Einstellungen bleiben erhalten)")){ eintraege=[]; zeichnen(); }
+};
+let geaendert=false;
+document.addEventListener("input",()=>{ if(eintraege.length) geaendert=true; });
+window.addEventListener("beforeunload",e=>{ if(eintraege.length && geaendert){ e.preventDefault(); e.returnValue=""; } });
+
+// ---------- Bild für Word zuschneiden ----------
+function bildFuerExport(en){
+  return new Promise(resolve=>{
+    const dpi=250, W=Math.round(E.breite/2.54*dpi), H=Math.round(E.hoehe/2.54*dpi);
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement("canvas"); c.width=W; c.height=H;
+      const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,W,H);
+      g.imageSmoothingQuality="high";
+      const s = E.modus==="cover" ? Math.max(W/img.width,H/img.height) : Math.min(W/img.width,H/img.height);
+      const dw=img.width*s, dh=img.height*s;
+      const px = E.modus==="cover" ? en.px/100 : .5, py = E.modus==="cover" ? en.py/100 : .5;
+      g.drawImage(img,(W-dw)*px,(H-dh)*py,dw,dh);
+      const url=c.toDataURL("image/jpeg",0.9), bin=atob(url.split(",")[1]), u=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+      resolve(u);
+    };
+    img.src=en.src;
+  });
+}
+
+// ---------- Minimaler ZIP-Schreiber (ohne Kompression) ----------
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipBauen(dateien,typ){
+  const enc=new TextEncoder(), teile=[], zentral=[]; let offset=0;
+  for(const f of dateien){
+    const nm=enc.encode(f.name), daten=typeof f.data==="string"?enc.encode(f.data):f.data, crc=crc32(daten), sz=daten.length;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);
+    h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    teile.push(new Uint8Array(h.buffer),nm,daten);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);
+    c.setUint16(28,nm.length,true);c.setUint16(30,0,true);c.setUint16(32,0,true);c.setUint16(34,0,true);c.setUint16(36,0,true);
+    c.setUint32(38,0,true);c.setUint32(42,offset,true);
+    zentral.push(new Uint8Array(c.buffer),nm);
+    offset+=30+nm.length+sz;
+  }
+  const cdGroesse=zentral.reduce((s,p)=>s+p.length,0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,dateien.length,true);e.setUint16(10,dateien.length,true);
+  e.setUint32(12,cdGroesse,true);e.setUint32(16,offset,true);
+  return new Blob([...teile,...zentral,new Uint8Array(e.buffer)],{type:typ});
+}
+
+// ---------- Word-Export ----------
+const xml = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const TW = cm => Math.round(cm*567);      // Twips
+const EMU = cm => Math.round(cm*360000);  // EMU
+
+function absatz(inhalt,ausr,vor=0,nach=0){
+  return `<w:p><w:pPr><w:spacing w:before="${vor}" w:after="${nach}" w:line="240" w:lineRule="auto"/><w:jc w:val="${ausr}"/></w:pPr>${inhalt}</w:p>`;
+}
+function namensLauf(en){
+  const name=anzeigeName(en).trim();
+  if(!name) return "";
+  const text=name.split("\n").map(z=>`<w:t xml:space="preserve">${xml(z)}</w:t>`).join("<w:br/>");
+  return `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${E.fett?"<w:b/>":""}<w:sz w:val="${Math.round(E.schrift*2)}"/></w:rPr>${text}</w:r>`;
+}
+function bildLauf(nr){
+  const cx=EMU(E.breite), cy=EMU(E.hoehe);
+  const linie = E.rahmen ? `<a:ln w="9525"><a:solidFill><a:srgbClr val="8A94A3"/></a:solidFill></a:ln>` : "";
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${nr}" name="Bild ${nr}"/>`+
+    `<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>`+
+    `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>`+
+    `<pic:nvPicPr><pic:cNvPr id="${nr}" name="bild${nr}.jpg"/><pic:cNvPicPr/></pic:nvPicPr>`+
+    `<pic:blipFill><a:blip r:embed="rIdBild${nr}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`+
+    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${linie}</pic:spPr>`+
+    `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+function zelle(breiteTw,inhalt,vAlign="top"){
+  return `<w:tc><w:tcPr><w:tcW w:w="${breiteTw}" w:type="dxa"/><w:vAlign w:val="${vAlign}"/></w:tcPr>${inhalt||"<w:p/>"}</w:tc>`;
+}
+
+$("word").onclick=async()=>{
+  if(!eintraege.length){ melden("Noch keine Bilder eingefügt."); return; }
+  melden("Word-Datei wird erstellt …");
+  const sp=Math.max(1,Math.round(E.spalten)), seitlich=istSeitlich();
+  const abstandNach=TW(E.abstandY), namenAbstand=TW(0.15);
+  const bilder=[];
+  for(let i=0;i<eintraege.length;i++) bilder.push(await bildFuerExport(eintraege[i]));
+
+  // Spaltenraster
+  let raster=[];
+  if(!seitlich){
+    for(let c=0;c<sp;c++) raster.push(TW(E.breite + (c<sp-1?E.abstandX:0)));
+  } else {
+    for(let c=0;c<sp;c++){
+      const bildB=TW(E.breite), nameB=TW(E.namensbreite+0.3), luecke=c<sp-1?TW(E.abstandX):0;
+      if(E.position==="rechts") raster.push(bildB, nameB+luecke); else raster.push(nameB, bildB+luecke);
+    }
+  }
+
+  let zeilen="";
+  for(let start=0;start<eintraege.length;start+=sp){
+    let zellen="";
+    for(let c=0;c<sp;c++){
+      const i=start+c, en=eintraege[i], nr=i+1;
+      if(!seitlich){
+        const b=raster[c];
+        if(!en){ zellen+=zelle(b,""); continue; }
+        const bildP=absatz(bildLauf(nr),"left",0, E.position==="unten"?0:abstandNach);
+        const nameP=absatz(namensLauf(en),"left", E.position==="unten"?namenAbstand:0, E.position==="unten"?abstandNach:namenAbstand);
+        // links ausgerichtet + Zellbreite = Bildbreite + Spaltenabstand -> Bilder bündig; Name im Bildbereich zentrieren über Einzug
+        const zentriert = s => s.replace('<w:jc w:val="left"/>', `<w:ind w:left="0" w:right="${b-TW(E.breite)}"/><w:jc w:val="center"/>`);
+        zellen+=zelle(b, E.position==="unten" ? zentriert(bildP)+zentriert(nameP) : zentriert(nameP)+zentriert(bildP));
+      } else {
+        const bildIdx=E.position==="rechts"?2*c:2*c+1, nameIdx=E.position==="rechts"?2*c+1:2*c;
+        const bildZ = en ? zelle(raster[bildIdx], absatz(bildLauf(nr),"left",0,abstandNach),"top") : zelle(raster[bildIdx],"");
+        let nameInhalt="";
+        if(en){
+          const ind = E.position==="rechts" ? `<w:ind w:left="${TW(0.3)}" w:right="${raster[nameIdx]-TW(E.namensbreite+0.3)}"/>` : `<w:ind w:right="${TW(0.3)}"/>`;
+          nameInhalt=`<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>${ind}<w:jc w:val="${E.position==="rechts"?"left":"right"}"/></w:pPr>${namensLauf(en)}</w:p>`;
+        }
+        const nameZ = zelle(raster[nameIdx], nameInhalt, "center");
+        zellen += E.position==="rechts" ? bildZ+nameZ : nameZ+bildZ;
+      }
+    }
+    zeilen+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${zellen}</w:tr>`;
+  }
+
+  const tabBreite=raster.reduce((a,b)=>a+b,0);
+  const tabelle=`<w:tbl><w:tblPr><w:tblW w:w="${tabBreite}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/>`+
+    `<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>`+
+    `<w:tblGrid>${raster.map(b=>`<w:gridCol w:w="${b}"/>`).join("")}</w:tblGrid>${zeilen}</w:tbl>`;
+
+  const titel = E.titel.trim() ? `<w:p><w:pPr><w:spacing w:before="0" w:after="${TW(0.6)}"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:sz w:val="36"/></w:rPr><w:t xml:space="preserve">${xml(E.titel.trim())}</w:t></w:r></w:p>` : "";
+
+  const dokument=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`+
+    `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">`+
+    `<w:body>${titel}${tabelle}<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>`+
+    `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+
+  const dokRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`+
+    bilder.map((_,i)=>`<Relationship Id="rIdBild${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/bild${i+1}.jpg"/>`).join("")+
+    `</Relationships>`;
+  const typen=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`+
+    `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`+
+    `<Default Extension="jpg" ContentType="image/jpeg"/>`+
+    `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`+
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+
+  const dateien=[
+    {name:"[Content_Types].xml",data:typen},
+    {name:"_rels/.rels",data:rels},
+    {name:"word/document.xml",data:dokument},
+    {name:"word/_rels/document.xml.rels",data:dokRels},
+    ...bilder.map((u,i)=>({name:`word/media/bild${i+1}.jpg`,data:u}))
+  ];
+  herunterladen(zipBauen(dateien,"application/vnd.openxmlformats-officedocument.wordprocessingml.document"), dateiBasis()+".docx");
+  melden("Word-Datei gespeichert (Ordner „Downloads“).");
+};
+
+// ---------- Start ----------
+formularFuellen(); vorschlaegeAktualisieren(); zeichnen();
+</script>
+</body>
+</html>
