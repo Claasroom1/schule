@@ -10,13 +10,13 @@
 :root{
   --bg:#f4f6fb; --card:#ffffff; --ink:#1a2233; --ink2:#4d5872; --ink3:#8590a8; --line:#dde3ee;
   --accent:#3d5bd9; --accent-bg:#e9edfc;
-  --c-tafel:#3d5bd9; --c-schueler:#0f8a7a; --c-labor:#c2571a; --c-foto:#7c3aed; --c-bald:#8590a8;
+  --c-tafel:#3d5bd9; --c-schueler:#0f8a7a; --c-labor:#c2571a; --c-foto:#7c3aed; --c-liste:#1e7a46; --c-bald:#8590a8;
   --shadow:0 1px 2px rgba(20,30,60,.06),0 6px 20px rgba(20,30,60,.06);
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#11151f; --card:#1a2030; --ink:#e8ecf5; --ink2:#a8b2c8; --ink3:#6f7a93; --line:#2a3246;
   --accent:#8ea4ff; --accent-bg:#232c48;
-  --c-tafel:#8ea4ff; --c-schueler:#4fd1bd; --c-labor:#ff9a5c; --c-foto:#b79cff; --c-bald:#6f7a93;
+  --c-tafel:#8ea4ff; --c-schueler:#4fd1bd; --c-labor:#ff9a5c; --c-foto:#b79cff; --c-liste:#5fd08f; --c-bald:#6f7a93;
   --shadow:none;
 }}
 *{box-sizing:border-box}
@@ -157,6 +157,25 @@ footer a{color:var(--ink2)}
     <div class="geraete">PC · Laptop · iPad</div>
     <div class="knoepfe">
       <a class="knopf haupt" href="https://claasroom1.github.io/schule/fotoliste/">Öffnen ›</a>
+    </div>
+  </article>
+
+  <article class="karte" style="--farbe:var(--c-liste)">
+    <div class="kopf">
+      <div class="symbol">📊</div>
+      <div><h3>Claassheet</h3><div class="fuer">für Lehrkräfte</div></div>
+    </div>
+    <p>Listen aus Excel oder als CSV aufräumen und weiterverarbeiten – aufgebaut wie Excel, aber mit Werkzeugen für die Schule.</p>
+    <ul>
+      <li>Unterschiedliche Schreibweisen zusammenfassen</li>
+      <li>Sortieren, filtern, „Nachname, Vorname“ trennen, Formeln</li>
+      <li>Gruppen bilden, Wahlen verlosen, Etiketten drucken</li>
+      <li>Speichern als Excel – die Liste bleibt auf dem eigenen Gerät</li>
+    </ul>
+    <div class="geraete">PC · Laptop</div>
+    <div class="knoepfe">
+      <a class="knopf haupt" href="https://claasroom1.github.io/claassheet/">Öffnen ›</a>
+      <a class="knopf neben" href="https://github.com/claasroom1/claassheet#readme">Anleitung</a>
     </div>
   </article>
 
