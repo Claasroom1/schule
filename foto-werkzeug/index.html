@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto-Werkzeug</title>
+<style>
+  :root{--blau:#1f5fa8;--blau-hell:#e8f0fa;--rand:#cfd6df;--text:#1d2430;--grau:#5d6877;--gruen:#1d6b36;--rot:#8a2f08}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:var(--text);background:#eef1f5}
+  header{background:var(--blau);color:#fff;padding:12px 18px}
+  header h1{font-size:20px;margin:0;font-weight:600}
+  header p{margin:3px 0 0;font-size:14px}
+  main{max-width:960px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:16px}
+  section{background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  h2{font-size:16px;margin:0 0 10px;color:var(--blau)}
+  button,.knopf{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--blau);background:#fff;color:var(--blau);border-radius:7px;padding:9px 15px;cursor:pointer;display:inline-block}
+  button:hover,.knopf:hover{background:var(--blau-hell)}
+  .haupt{background:var(--blau);color:#fff}
+  .haupt:hover{background:#184d8a}
+  button:disabled{opacity:.5;cursor:default}
+  button:focus-visible,select:focus-visible,.knopf:focus-within{outline:3px solid #ffd34d;outline-offset:2px}
+  .ablage{border:3px dashed var(--rand);border-radius:12px;padding:26px 16px;text-align:center;color:var(--grau);line-height:1.6}
+  .ablage strong{color:var(--text);font-size:17px}
+  .ablage .knopf{margin-top:10px}
+  body.ziehen .ablage{border-color:var(--blau);background:var(--blau-hell)}
+  .unsichtbar{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .wahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .wahl label{border:2px solid var(--rand);border-radius:9px;padding:10px 12px;cursor:pointer;display:block;font-size:14px;color:var(--grau);line-height:1.4}
+  .wahl label b{display:block;color:var(--text);font-size:15px}
+  .wahl label:has(:checked){border-color:var(--blau);background:var(--blau-hell)}
+  .eigene{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+  .eigene[hidden]{display:none}
+  select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--rand);border-radius:6px;background:#fff}
+  .hinweis{font-size:13px;color:var(--grau);line-height:1.45;margin:10px 0 0}
+  .tabelle{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th{text-align:left;font-size:13px;color:var(--grau);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--rand)}
+  td{padding:6px 8px;border-bottom:1px solid #edf0f4;vertical-align:middle}
+  td.name{overflow-wrap:anywhere;min-width:150px}
+  td.name small{display:block;color:var(--grau)}
+  td.zahl,th.zahl{text-align:right;white-space:nowrap}
+  td img{width:54px;height:54px;object-fit:cover;border-radius:5px;display:block;background:#f3f5f8}
+  td.fehler{color:var(--rot)}
+  .weniger{color:var(--gruen);font-weight:600}
+  .klein{padding:4px 9px;font-size:14px}
+  .leiste{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  #ergebnis{font-size:14px;line-height:1.5;white-space:pre-line;border-radius:8px;padding:9px 12px;margin-top:12px;background:#e9f6ec}
+  #ergebnis.problem{background:#fff1e8;color:var(--rot)}
+  #ergebnis:empty{display:none}
+  #summe{font-size:15px;margin:0 0 10px}
+  progress{width:100%;height:10px}
+  footer{font-size:12.5px;color:var(--grau);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>🗜️ Foto-Werkzeug</h1>
+  <p>Apple-Fotos (HEIC) in JPG umwandeln und Fotos verkleinern. Alles bleibt auf diesem Gerät.</p>
+</header>
+<main>
+  <section>
+    <h2>1. Fotos einfügen</h2>
+    <div class="ablage">
+      <strong>Fotos hierher ziehen</strong><br>oder viele auf einmal auswählen (HEIC, JPG, PNG, WebP)<br>
+      <label class="knopf haupt">Fotos auswählen …<input class="unsichtbar" type="file" id="wahl" accept="image/*,.heic,.heif" multiple></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Was soll passieren?</h2>
+    <div class="wahl" id="ziele">
+      <label><input type="radio" name="ziel" value="umwandeln"> <b>Nur in JPG umwandeln</b>Volle Bildgröße, hohe Qualität</label>
+      <label><input type="radio" name="ziel" value="blatt"> <b>Für Word und Arbeitsblätter</b>Scharf im Druck, höchstens 1 MB</label>
+      <label><input type="radio" name="ziel" value="mail"> <b>Für E-Mail und IServ</b>Klein, höchstens 300 KB</label>
+      <label><input type="radio" name="ziel" value="eigene"> <b>Selbst einstellen</b>Bildgröße und Dateigröße wählen</label>
+    </div>
+    <div class="eigene" id="eigene" hidden>
+      <label>Längste Seite: <select id="seite">
+        <option value="0">unverändert</option><option value="3000">3000 Pixel</option><option value="2000">2000 Pixel</option>
+        <option value="1600">1600 Pixel</option><option value="1200">1200 Pixel</option><option value="800">800 Pixel</option>
+      </select></label>
+      <label>Datei höchstens: <select id="grenze">
+        <option value="0">egal</option><option value="5000">5 MB</option><option value="2000">2 MB</option><option value="1000">1 MB</option>
+        <option value="500">500 KB</option><option value="300">300 KB</option><option value="100">100 KB</option>
+      </select></label>
+    </div>
+    <p class="hinweis">Deine ursprünglichen Fotos bleiben unverändert. Neu erzeugte Dateien enthalten keinen Aufnahmeort und kein Aufnahmedatum mehr. Fotos mit dem Vermerk „unverändert“ behalten diese Angaben.</p>
+  </section>
+
+  <section id="bereich3" hidden>
+    <h2>3. Ergebnis speichern</h2>
+    <p id="summe" role="status"></p>
+    <progress id="fortschritt" value="0" max="1" aria-label="Fortschritt"></progress>
+    <div class="leiste">
+      <button class="haupt" id="ordner">In Ordner speichern …</button>
+      <button id="zip">Als ZIP-Datei</button>
+      <button id="leeren">Liste leeren</button>
+    </div>
+    <div id="ergebnis" role="status"></div>
+    <div class="tabelle" style="margin-top:14px">
+      <table><thead><tr><th>Bild</th><th>Datei</th><th class="zahl">vorher</th><th class="zahl">nachher</th><th></th></tr></thead><tbody id="zeilen"></tbody></table>
+    </div>
+  </section>
+  <footer>Apple-Fotos werden mit heic-to 1.6.7 / libheif gelesen (freie Software, LGPL-3.0, <a href="heic-to-LIZENZ.txt">Lizenztext</a>).</footer>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ZIELE={ // Seite: längste Seite in Pixel (0 = unverändert), kb: höchste Dateigröße (0 = egal), q: Startqualität
+  umwandeln:{seite:0,kb:0,q:.92}, blatt:{seite:2000,kb:1000,q:.88}, mail:{seite:1600,kb:300,q:.82}
+};
+let E={ziel:"umwandeln",seite:2000,grenze:1000};
+try{ Object.assign(E,JSON.parse(localStorage.getItem("foto-werkzeug")||"{}")); }catch(e){}
+const merken=()=>{ try{ localStorage.setItem("foto-werkzeug",JSON.stringify(E)); }catch(e){} };
+const einstellung=()=>ZIELE[E.ziel]||{seite:+E.seite,kb:+E.grenze,q:.88};
+
+let fotos=[];      // {datei, quelle (lesbares Bild), heic, ergebnis, name, status, zeile}
+let lauf=0, arbeitet=false;
+
+const groesse=b=>b<1e6 ? Math.max(1,Math.round(b/1000))+" KB" : (b/1e6).toFixed(1).replace(".",",")+" MB";
+
+// ---------- HEIC lesen ----------
+let heicLader=null;
+function heicBaustein(){
+  return heicLader ||= new Promise((ok,nein)=>{
+    const s=document.createElement("script"); s.src="heic-to.js";
+    s.onload=()=>ok(HeicTo); s.onerror=()=>{ heicLader=null; s.remove(); nein(new Error("Die Datei heic-to.js fehlt neben der App.")); };
+    document.head.append(s);
+  });
+}
+// Am Inhalt erkennen, nicht an der Endung (iPhone-Fotos heißen manchmal .jpg)
+async function istHeic(datei){
+  const u=new Uint8Array(await datei.slice(0,64).arrayBuffer()), t=String.fromCharCode(...u);
+  return t.slice(4,8)==="ftyp" && /heic|heix|heim|heis|hevc|hevx|mif1|msf1/.test(t.slice(8)) && !/avif|avis/.test(t.slice(8));
+}
+function bildAus(blob){
+  return new Promise((ok,nein)=>{
+    const url=URL.createObjectURL(blob), img=new Image();
+    img.onload=()=>{ URL.revokeObjectURL(url); ok(img); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); nein(new Error("Bild nicht lesbar")); };
+    img.src=url;
+  });
+}
+async function quelleLaden(f){
+  if(f.quelle) return;
+  f.heic=await istHeic(f.datei);
+  if(f.heic){
+    try{ await bildAus(f.datei); f.quelle=f.datei; }              // Safari kann HEIC selbst
+    catch(e){ const HeicTo=await heicBaustein(); f.quelle=await HeicTo({blob:f.datei,type:"image/jpeg",quality:.97}); }
+  } else f.quelle=f.datei;
+}
+
+// ---------- Umwandeln / Verkleinern ----------
+const alsJpg=(c,q)=>new Promise((ok,nein)=>c.toBlob(b=>b?ok(b):nein(new Error("Bild zu groß für diesen Browser")),"image/jpeg",q));
+function leinwand(img,seite){
+  const f=seite?Math.min(1,seite/Math.max(img.naturalWidth,img.naturalHeight)):1;
+  const c=document.createElement("canvas"); c.width=Math.max(1,Math.round(img.naturalWidth*f)); c.height=Math.max(1,Math.round(img.naturalHeight*f));
+  const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality="high"; g.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
+async function rechnen(f,w){
+  await quelleLaden(f);
+  const img=await bildAus(f.quelle), lang=Math.max(img.naturalWidth,img.naturalHeight), max=w.kb*1000;
+  if(!f.mini) f.mini=leinwand(img,120).toDataURL("image/jpeg",.7);
+  const istJpg=!f.heic && f.datei.type==="image/jpeg";
+  // JPG, das schon alle Vorgaben erfüllt: nicht noch einmal komprimieren
+  if(istJpg && (!w.seite||lang<=w.seite) && (!max||f.datei.size<=max)) return {blob:f.datei,b:img.naturalWidth,h:img.naturalHeight,gleich:true};
+  let seite=w.seite?Math.min(w.seite,lang):lang, c=leinwand(img,seite), q=w.q, blob=await alsJpg(c,q);
+  while(max && blob.size>max){
+    if(q>.62) q-=.08; else { seite=Math.round(seite*.85); if(seite<200) break; c=leinwand(img,seite); q=Math.min(w.q,.78); }
+    blob=await alsJpg(c,q);
+  }
+  if(istJpg && blob.size>=f.datei.size) return {blob:f.datei,b:img.naturalWidth,h:img.naturalHeight,gleich:true};
+  return {blob,b:c.width,h:c.height,gleich:false};
+}
+const stamm=n=>n.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"-").replace(/[. ]+$/,"")||"Foto";
+function namenVergeben(){
+  const belegt=new Set();
+  for(const f of fotos){
+    const s=stamm(f.datei.name); let n=s+".jpg", nr=2;
+    while(belegt.has(n.toLowerCase())) n=`${s} (${nr++}).jpg`;
+    belegt.add(n.toLowerCase()); f.name=n;
+  }
+}
+async function allesRechnen(){
+  const nr=++lauf, w=einstellung();
+  namenVergeben(); arbeitet=true; melde("");
+  for(const f of fotos){ f.ergebnis=null; f.fehler=""; }
+  zeigen();
+  for(const f of [...fotos]){
+    if(nr!==lauf) return;
+    if(!fotos.includes(f)) continue;
+    let erg=null, fehler="";
+    try{ erg=await rechnen(f,w); }
+    catch(e){ fehler=/heic-to\.js/.test(e&&e.message) ? e.message : "Lässt sich nicht öffnen"; }
+    if(nr!==lauf) return;
+    f.ergebnis=erg; f.fehler=fehler; zeileFuellen(f); summe();
+    await new Promise(r=>setTimeout(r,0));
+  }
+  arbeitet=false; summe();
+}
+
+// ---------- Anzeige ----------
+function zeigen(){
+  $("bereich3").hidden=!fotos.length;
+  $("zeilen").replaceChildren(...fotos.map(f=>{ f.zeile=document.createElement("tr"); zeileFuellen(f); return f.zeile; }));
+  summe();
+}
+function zeileFuellen(f){
+  const tr=f.zeile; if(!tr) return; tr.replaceChildren();
+  const bild=tr.insertCell(); if(f.mini){ const i=new Image(); i.src=f.mini; i.alt=""; bild.append(i); }
+  const n=tr.insertCell(); n.className="name"; n.textContent=f.name;
+  const k=document.createElement("small"); k.textContent=(f.datei.name!==f.name?"aus "+f.datei.name:"")+(f.ergebnis?`${f.datei.name!==f.name?" · ":""}${f.ergebnis.b} × ${f.ergebnis.h} Pixel`:""); n.append(k);
+  const v=tr.insertCell(); v.className="zahl"; v.textContent=groesse(f.datei.size);
+  const a=tr.insertCell(); a.className="zahl";
+  const s=tr.insertCell(); s.className="zahl";
+  if(f.fehler){ a.className="fehler"; a.textContent=f.fehler; return; }
+  if(!f.ergebnis){ a.textContent="…"; return; }
+  a.textContent=groesse(f.ergebnis.blob.size);
+  const z=document.createElement("small"); z.style.display="block";
+  const p=Math.round((1-f.ergebnis.blob.size/f.datei.size)*100);
+  if(f.ergebnis.gleich) z.textContent="passt schon, unverändert"; else if(p>0){ z.className="weniger"; z.textContent="− "+p+" %"; } else z.textContent="+ "+(-p)+" %";
+  a.append(z);
+  const b=document.createElement("button"); b.className="klein"; b.textContent="⬇"; b.title="Nur dieses Foto speichern"; b.setAttribute("aria-label",f.name+" speichern");
+  b.onclick=()=>{ herunterladen(f.ergebnis.blob,f.name); melde(`„${f.name}“ gespeichert (Ordner „Downloads“).`); };
+  s.append(b);
+}
+function summe(){
+  const fertig=fotos.filter(f=>f.ergebnis), kaputt=fotos.filter(f=>f.fehler), alt=fertig.reduce((s,f)=>s+f.datei.size,0), neu=fertig.reduce((s,f)=>s+f.ergebnis.blob.size,0);
+  $("fortschritt").max=fotos.length||1; $("fortschritt").value=fertig.length+kaputt.length; $("fortschritt").hidden=!arbeitet;
+  $("summe").textContent = arbeitet ? `${fertig.length+kaputt.length} von ${fotos.length} Fotos fertig …`
+    : `${fertig.length} Foto(s) fertig: vorher ${groesse(alt)}, jetzt ${groesse(neu)}.`+(kaputt.length?` Nicht lesbar: ${kaputt.length}.`:"");
+  $("ordner").hidden=!window.showDirectoryPicker;
+  $("ordner").disabled=$("zip").disabled=arbeitet||!fertig.length;
+}
+function melde(t,problem){ $("ergebnis").textContent=t; $("ergebnis").classList.toggle("problem",!!problem); }
+
+// ---------- Eingabe ----------
+async function hinzufuegen(liste){
+  const alle=[...liste], bilder=alle.filter(d=>/^image\//.test(d.type)||/\.(heic|heif|jpe?g|png|webp|gif|bmp|avif)$/i.test(d.name));
+  if(bilder.length) { fotos.push(...bilder.map(datei=>({datei}))); await allesRechnen(); }
+  if(bilder.length<alle.length){ $("bereich3").hidden=false; melde(`${alle.length-bilder.length} Datei(en) sind keine Fotos und wurden ausgelassen.`,true); }
+}
+$("wahl").addEventListener("change",e=>{ const d=[...e.target.files]; e.target.value=""; hinzufuegen(d); });
+document.addEventListener("dragover",e=>{ if([...e.dataTransfer.types].includes("Files")){ e.preventDefault(); document.body.classList.add("ziehen"); } });
+document.addEventListener("dragleave",e=>{ if(!e.relatedTarget) document.body.classList.remove("ziehen"); });
+document.addEventListener("drop",e=>{ if(e.dataTransfer.files.length){ e.preventDefault(); document.body.classList.remove("ziehen"); hinzufuegen(e.dataTransfer.files); } });
+$("leeren").onclick=()=>{ lauf++; arbeitet=false; fotos=[]; melde(""); zeigen(); };
+function formular(){
+  const r=document.querySelector(`[name=ziel][value="${E.ziel}"]`)||document.querySelector("[name=ziel]"); r.checked=true; E.ziel=r.value;
+  $("seite").value=E.seite; $("grenze").value=E.grenze; $("eigene").hidden=E.ziel!=="eigene";
+}
+for(const el of [$("ziele"),$("seite"),$("grenze")]) el.addEventListener("change",()=>{
+  E.ziel=document.querySelector("[name=ziel]:checked").value; E.seite=+$("seite").value; E.grenze=+$("grenze").value;
+  merken(); formular(); if(fotos.length) allesRechnen();
+});
+
+// ---------- Speichern ----------
+function herunterladen(blob,name){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },10000);
+}
+async function gleicherInhalt(a,b){
+  if(a.size!==b.size) return false;
+  const [x,y]=(await Promise.all([a.arrayBuffer(),b.arrayBuffer()])).map(p=>new Uint8Array(p));
+  return x.every((w,i)=>w===y[i]);
+}
+async function vorhandene(ordner,name){
+  try{ return await (await ordner.getFileHandle(name)).getFile(); }catch(e){ if(e.name==="NotFoundError") return null; throw e; }
+}
+// Überschreibt nie: gleiches Foto schon da -> überspringen, anderes Foto gleichen Namens -> (2)
+async function inOrdner(ordner){
+  const liste=fotos.filter(f=>f.ergebnis), benutzt=new Set(), anders=[], fehler=[]; let neu=0, da=0;
+  for(const [i,f] of liste.entries()){
+    melde(`Speichere ${i+1} von ${liste.length} …`);
+    try{
+      const basis=f.name.replace(/\.jpg$/,""); let name=f.name, nr=2, schon=false;
+      for(;;){
+        if(!benutzt.has(name.toLowerCase())){
+          const alt=await vorhandene(ordner,name);
+          if(!alt) break;
+          if(await gleicherInhalt(alt,f.ergebnis.blob)){ schon=true; break; }
+        }
+        name=`${basis} (${nr++}).jpg`;
+      }
+      benutzt.add(name.toLowerCase());
+      if(schon){ da++; continue; }
+      const s=await (await ordner.getFileHandle(name,{create:true})).createWritable();
+      await s.write(f.ergebnis.blob); await s.close(); neu++; if(name!==f.name) anders.push(name);
+    }catch(e){ fehler.push(f.name); }
+  }
+  melde((fehler.length?"Nicht alle Fotos wurden gespeichert.":`Fertig: Alle ${liste.length} Fotos liegen im Ordner „${ordner.name}“.`)+`\n${neu} neu gespeichert`+(da?`, ${da} waren schon da.`:".")
+    +(anders.length?`\nName schon vergeben, daher gespeichert als: ${anders.join("; ")}`:"")+(fehler.length?`\nNicht gespeichert: ${fehler.join("; ")}`:""),fehler.length);
+}
+async function mitSperre(arbeit){
+  const k=["ordner","zip","leeren"].map($); k.forEach(b=>b.disabled=true); document.querySelectorAll("#ziele input,#eigene select,#wahl").forEach(x=>x.disabled=true);
+  try{ await arbeit(); }catch(e){ melde("Das Speichern hat nicht geklappt: "+e.message,true); }
+  finally{ $("leeren").disabled=false; document.querySelectorAll("#ziele input,#eigene select,#wahl").forEach(x=>x.disabled=false); summe(); }
+}
+$("ordner").onclick=async()=>{
+  let o; try{ o=await window.showDirectoryPicker({id:"fotowerkzeug",mode:"readwrite"}); }
+  catch(e){ if(e.name!=="AbortError") melde("Der Ordner lässt sich hier nicht öffnen. Bitte „Als ZIP-Datei“ verwenden.",true); return; }
+  await mitSperre(()=>inOrdner(o));
+};
+$("zip").onclick=()=>mitSperre(async()=>{
+  const d=[]; melde("ZIP-Datei wird erstellt …");
+  for(const f of fotos) if(f.ergebnis) d.push({name:f.name,data:new Uint8Array(await f.ergebnis.blob.arrayBuffer())});
+  herunterladen(zipBauen(d),"Fotos.zip"); melde(`ZIP-Datei mit ${d.length} Fotos erstellt (Ordner „Downloads“).`);
+});
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipBauen(dateien){
+  const enc=new TextEncoder(), teile=[], zentral=[]; let offset=0, cd=0;
+  for(const {name,data} of dateien){
+    const nm=enc.encode(name), crc=crc32(data), sz=data.length;
+    const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true); teile.push(h.buffer,nm,data);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,offset,true); zentral.push(c.buffer,nm);
+    offset+=30+nm.length+sz; cd+=46+nm.length;
+  }
+  const e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true);e.setUint16(8,dateien.length,true);e.setUint16(10,dateien.length,true);e.setUint32(12,cd,true);e.setUint32(16,offset,true);
+  return new Blob([...teile,...zentral,e.buffer],{type:"application/zip"});
+}
+formular();
+</script>
+</body>
+</html>
