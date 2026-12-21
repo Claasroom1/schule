@@ -45,7 +45,25 @@
   .bildbox.verschiebbar img{cursor:grab}
   .bildbox.verschiebbar img:active{cursor:grabbing}
   .bildbox .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:24px;cursor:pointer;opacity:0;transition:opacity .15s}
-  .karte:hover .x{opacity:1}
+  .bildbox .einzeln{position:absolute;top:4px;left:4px;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;line-height:24px;cursor:pointer;opacity:0;transition:opacity .15s}
+  .karte:hover .x, .karte:hover .einzeln, .bildbox button:focus-visible{opacity:1}
+  @media (hover:none){ .bildbox .x, .bildbox .einzeln{opacity:1} }
+  dialog{border:0;border-radius:12px;padding:20px 22px;width:min(680px,94vw);color:var(--text);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  dialog::backdrop{background:rgba(20,28,40,.45)}
+  dialog h2{margin:0 0 6px;font-size:19px;color:var(--blau)}
+  dialog select{padding:6px 8px;border:1px solid var(--rand);border-radius:5px;font-size:14px}
+  #fotoVorschau{max-height:42vh;overflow:auto;border:1px solid var(--rand);border-radius:8px;margin:12px 0}
+  #fotoVorschau table{border-collapse:collapse;width:100%;font-size:14px}
+  #fotoVorschau td{padding:5px 10px;border-bottom:1px solid #edf0f4;overflow-wrap:anywhere}
+  #fotoVorschau td:first-child{color:var(--grau);width:42%}
+  #fotoVorschau tr.ohne td:last-child{color:#a1380c}
+  #fotoErgebnis{font-size:14px;line-height:1.5;white-space:pre-line;border-radius:8px;padding:9px 12px;margin:0 0 12px;background:#e9f6ec}
+  #fotoErgebnis.problem{background:#fff1e8;color:#8a2f08}
+  #fotoErgebnis:empty{display:none}
+  .knoepfe{display:flex;gap:10px;flex-wrap:wrap}
+  .knoepfe button{border:1px solid var(--blau);background:#fff;color:var(--blau);border-radius:6px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  .knoepfe button.haupt{background:var(--blau);color:#fff}
+  .knoepfe button:disabled{opacity:.5;cursor:default}
   .namebox{font-family:Arial,sans-serif}
   .pos-unten .namebox{margin-top:.15cm;text-align:center}
   .pos-oben .namebox{margin-bottom:.15cm;text-align:center}
@@ -63,7 +81,7 @@
   @page{size:A4;margin:1.5cm}
   @media print{
     body{background:#fff}
-    header, aside, .meldung, .x, .leer{display:none !important}
+    header, aside, .meldung, .x, .einzeln, .leer, dialog{display:none !important}
     .layout{padding:0;display:block}
     .blatt{width:auto;min-height:0;padding:0;box-shadow:none}
     .namebox input{display:none}
@@ -80,6 +98,7 @@
   <span class="trenner"></span>
   <button id="drucken">Drucken / PDF</button>
   <button id="word">Word (.docx)</button>
+  <button id="fotosSpeichern">Fotos mit Namen speichern</button>
   <span class="trenner"></span>
   <button id="speichern">Liste speichern</button>
   <label class="knopf">Liste öffnen<input type="file" id="oeffnen" accept=".json,application/json" hidden></label>
@@ -156,15 +175,30 @@
 <datalist id="namensvorschlaege"></datalist>
 <datalist id="nachnamenvorschlaege"></datalist>
 <div class="meldung" id="meldung"></div>
+<dialog id="fotoDialog">
+  <h2>Fotos mit Namen speichern</h2>
+  <p class="hinweis">Jedes Foto wird als eigene Datei in Originalqualität gespeichert und heißt dann wie das Kind. Deine ursprünglichen Dateien bleiben unverändert.</p>
+  <label>Dateiname: <select id="dateiformat">
+    <option value="nv">Nachname, Vorname</option>
+    <option value="vn">Vorname Nachname</option>
+  </select></label>
+  <div id="fotoVorschau"></div>
+  <div id="fotoErgebnis" role="status"></div>
+  <div class="knoepfe">
+    <button class="haupt" id="fotosOrdner">In Ordner speichern …</button>
+    <button id="fotosZip">Als ZIP-Datei</button>
+    <button id="fotosZu">Schließen</button>
+  </div>
+</dialog>
 
 <script>
 "use strict";
 // ---------- Zustand ----------
 const STANDARD = {titel:"", breite:4, hoehe:5, modus:"cover", rahmen:false, spalten:2, abstandX:1.5, abstandY:0.6,
-                  position:"unten", namensbreite:4, schrift:12, fett:true, sortart:"nachname", klassenliste:"", namensformat:"vn"};
+                  position:"unten", namensbreite:4, schrift:12, fett:true, sortart:"nachname", klassenliste:"", namensformat:"vn", dateiformat:"nv"};
 let E = Object.assign({}, STANDARD);
 try { Object.assign(E, JSON.parse(localStorage.getItem("fotoliste-einstellungen") || "{}")); } catch(e) {}
-let eintraege = [];   // {id, name, src, w, h, px, py}
+let eintraege = [];   // {id, vorname, nachname, src, w, h, px, py, original (Blob), dateiname}
 let naechsteId = 1;
 
 const $ = id => document.getElementById(id);
@@ -196,7 +230,9 @@ function nameTeilen(text){
   if(n.includes(",")){ const [nach,...vor]=n.split(","); return {vorname:vor.join(",").trim(), nachname:nach.trim()}; }
   const w=n.split(" ");
   if(w.length===1) return {vorname:w[0], nachname:""};
-  return {vorname:w.slice(0,-1).join(" "), nachname:w[w.length-1]};
+  let ab=w.length-1;   // "von", "van der", "de" ... gehören zum Nachnamen
+  while(ab>1 && /^(von|vom|van|der|den|de|del|della|di|da|dos|zu|zum|zur|ter|ten|el|al|la|le|ben|bin)$/.test(w[ab-1])) ab--;
+  return {vorname:w.slice(0,ab).join(" "), nachname:w.slice(ab).join(" ")};
 }
 function klassenlisteNamen(){ return E.klassenliste.split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }
 function vorschlaegeAktualisieren(){
@@ -219,11 +255,13 @@ function anzeigeName(en, zeilenumbruch="\n"){
 
 // ---------- Bilder laden ----------
 function nameAusDatei(dateiname){
-  let n = dateiname.replace(/\.[^.]+$/,"").replace(/[_]+/g," ").replace(/\s+/g," ").trim();
-  if(/^(img|dsc|dscn|pxl|photo|foto|bild|image|whatsapp|scan|p\d|vid)\b/i.test(n) || /^\d/.test(n) || !/[a-zäöüß]{2}/i.test(n)) return nameTeilen("");
+  let n = dateiname.replace(/\.[^.]+$/,"").replace(/[_]+/g," ").replace(/\s*\(\d+\)\s*$/,"").replace(/\s+/g," ").trim().normalize("NFC");
+  if(/^(ohne namen|img|dsc|dscn|pxl|photo|foto|bild|image|whatsapp|scan|p\d|vid)\b/i.test(n) || /^\d/.test(n) || !/[a-zäöüß]{2}/i.test(n)) return nameTeilen("");
   return nameTeilen(n);
 }
-function bildLaden(datei){
+async function bildLaden(datei){
+  let original;
+  try{ original=new Blob([await datei.arrayBuffer()],{type:datei.type}); }catch(e){ return null; }
   return new Promise(resolve=>{
     const url=URL.createObjectURL(datei);
     const img=new Image();
@@ -233,7 +271,7 @@ function bildLaden(datei){
       c.width=Math.round(img.naturalWidth*f); c.height=Math.round(img.naturalHeight*f);
       const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
       URL.revokeObjectURL(url);
-      resolve({id:naechsteId++, ...nameAusDatei(datei.name), src:c.toDataURL("image/jpeg",0.9), w:c.width, h:c.height, px:50, py:30});
+      resolve({id:naechsteId++, ...nameAusDatei(datei.name), src:c.toDataURL("image/jpeg",0.9), w:c.width, h:c.height, px:50, py:30, original, dateiname:datei.name});
     };
     img.onerror=()=>{ URL.revokeObjectURL(url); resolve(null); };
     img.src=url;
@@ -244,7 +282,7 @@ async function dateienHinzufuegen(liste){
   if(!bilder.length){ melden("Keine Bilddateien gefunden."); return; }
   melden(`${bilder.length} Bild(er) werden geladen …`);
   let fehler=0;
-  for(const d of bilder){ const e=await bildLaden(d); if(e) eintraege.push(e); else fehler++; }
+  for(const d of bilder){ const e=await bildLaden(d); if(e){ eintraege.push(e); geaendert=true; } else fehler++; }
   zeichnen();
   melden(fehler ? `${bilder.length-fehler} geladen, ${fehler} ließen sich nicht öffnen (z. B. HEIC vom iPhone).` : `${bilder.length} Bild(er) eingefügt.`);
   const erstesLeeres=raster.querySelector("input.fehlt"); if(erstesLeeres) erstesLeeres.focus();
@@ -293,6 +331,13 @@ function karteBauen(en,i){
   const x=document.createElement("button"); x.className="x"; x.title="Bild entfernen"; x.textContent="×";
   x.onclick=()=>{ eintraege=eintraege.filter(e=>e!==en); zeichnen(); };
   box.appendChild(x);
+  const s=document.createElement("button"); s.className="einzeln"; s.title="Dieses Foto mit Namen speichern"; s.setAttribute("aria-label",s.title); s.textContent="⬇";
+  s.onclick=()=>{
+    if(!dateiStamm(en)){ melden("Bitte zuerst den Namen eintragen."); return; }
+    const name=dateiStamm(en)+endung(en);
+    herunterladen(originalBlob(en),name); melden(`Gespeichert als „${name}“ (Ordner „Downloads“).`);
+  };
+  box.appendChild(s);
 
   const nb=document.createElement("div"); nb.className="namebox";
   nb.style.fontSize=E.schrift+"pt"; nb.style.fontWeight=E.fett?"bold":"normal";
@@ -317,9 +362,8 @@ function karteBauen(en,i){
   inpV.addEventListener("input",()=>{
     // ganzer Name aus der Klassenliste gewählt -> aufteilen
     const t=inpV.value.trim();
-    if(t.includes(" ") && klassenlisteNamen().some(n=>{ const x=nameTeilen(n); return (x.vorname+" "+x.nachname).trim()===t; })){
-      const x=nameTeilen(t); inpV.value=x.vorname; inpN.value=x.nachname;
-    }
+    const x=t.includes(" ") && klassenlisteNamen().map(nameTeilen).find(n=>(n.vorname+" "+n.nachname).trim()===t);
+    if(x){ inpV.value=x.vorname; inpN.value=x.nachname; }
     aktualisieren();
   });
   inpN.addEventListener("input",aktualisieren);
@@ -349,7 +393,7 @@ function ausschnittVerschiebbar(img,box,en){
 function sortSchluessel(en){
   const vor=(en.vorname||"").trim(), nach=(en.nachname||"").trim();
   const erst = E.sortart==="vorname" ? (vor||nach) : (nach||vor);
-  if(!erst) return "￿";
+  if(!erst) return "\uffff";
   return E.sortart==="vorname" ? vor+" "+nach : nach+" "+vor;
 }
 $("sortieren").onclick=()=>{
@@ -402,6 +446,116 @@ $("leeren").onclick=()=>{
 let geaendert=false;
 document.addEventListener("input",()=>{ if(eintraege.length) geaendert=true; });
 window.addEventListener("beforeunload",e=>{ if(eintraege.length && geaendert){ e.preventDefault(); e.returnValue=""; } });
+
+// ---------- Fotos einzeln unter dem Namen des Kindes speichern ----------
+function dateiStamm(en){
+  const sauber=s=>(s||"").normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"-").replace(/\s+/g," ").trim();
+  const v=sauber(en.vorname), n=sauber(en.nachname);
+  const name = E.dateiformat==="vn" ? [v,n].filter(Boolean).join(" ") : [n,v].filter(Boolean).join(", ");
+  return name.slice(0,120).replace(/[. ]+$/,"");
+}
+function endung(en){
+  if(!en.original) return ".jpg";
+  const m=/\.(jpe?g|png|gif|webp|bmp|avif|heic|heif|tiff?|svg)$/i.exec(en.dateiname||"");
+  if(m) return m[0].toLowerCase();
+  return ({"image/png":".png","image/gif":".gif","image/webp":".webp","image/bmp":".bmp"})[en.original.type] || ".jpg";
+}
+// Listen aus einer .json enthalten nur die verkleinerte Fassung des Fotos
+function originalBlob(en){
+  if(en.original) return en.original;
+  const bin=atob(en.src.split(",")[1]), u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  return new Blob([u],{type:"image/jpeg"});
+}
+// Für jedes Foto ein eigener Dateiname; gleiche Namen bekommen (2), (3) ...
+function dateiPlan(){
+  const belegt=new Set(); let ohne=0;
+  return eintraege.map(en=>{
+    const stamm=dateiStamm(en), basis=stamm||"Ohne Namen "+(++ohne), end=endung(en);
+    let name=basis+end, nr=2;
+    while(belegt.has(name.toLowerCase())) name=`${basis} (${nr++})${end}`;
+    belegt.add(name.toLowerCase());
+    return {en, name, basis, end, ohneNamen:!stamm};
+  });
+}
+function fotoErgebnis(text,problem){ const f=$("fotoErgebnis"); f.textContent=text; f.classList.toggle("problem",!!problem); }
+function fotoVorschau(){
+  const tab=document.createElement("table");
+  for(const p of dateiPlan()){
+    const tr=tab.insertRow(); if(p.ohneNamen) tr.className="ohne";
+    tr.insertCell().textContent=p.en.dateiname||"(aus gespeicherter Liste)";
+    tr.insertCell().textContent="→ "+p.name;
+  }
+  $("fotoVorschau").replaceChildren(tab);
+}
+$("fotosSpeichern").onclick=()=>{
+  if(!eintraege.length){ melden("Noch keine Bilder eingefügt."); return; }
+  $("dateiformat").value=E.dateiformat; fotoVorschau();
+  const ohne=dateiPlan().filter(p=>p.ohneNamen).length;
+  const klein=eintraege.filter(e=>!e.original).length;
+  fotoErgebnis([ohne && `${ohne} Foto(s) haben noch keinen Namen und würden als „Ohne Namen …“ gespeichert.`,
+    klein && `${klein} Foto(s) stammen aus einer gespeicherten Liste und liegen nur verkleinert vor (längste Seite höchstens 1400 Pixel). Für volle Qualität gleich nach dem Einfügen speichern.`].filter(Boolean).join("\n"), true);
+  $("fotosOrdner").style.display = window.showDirectoryPicker ? "" : "none";
+  $("fotoDialog").showModal();
+};
+$("dateiformat").addEventListener("change",()=>{ E.dateiformat=$("dateiformat").value; einstellungenSichern(); fotoVorschau(); });
+$("fotosZu").onclick=()=>$("fotoDialog").close();
+
+async function gleicherInhalt(a,b){
+  if(a.size!==b.size) return false;
+  const [x,y]=(await Promise.all([a.arrayBuffer(),b.arrayBuffer()])).map(p=>new Uint8Array(p));
+  return x.every((w,i)=>w===y[i]);
+}
+async function vorhandene(ordner,name){
+  try{ return await (await ordner.getFileHandle(name)).getFile(); }
+  catch(e){ if(e.name==="NotFoundError") return null; throw e; }
+}
+// Überschreibt nie: Gleiches Foto schon da -> überspringen, anderes Foto gleichen Namens -> (2)
+async function inOrdnerSpeichern(ordner){
+  const plan=dateiPlan(), benutzt=new Set(), fehler=[], umbenannt=[]; let neu=0, schonDa=0;
+  for(const [i,p] of plan.entries()){
+    fotoErgebnis(`Speichere ${i+1} von ${plan.length} …`);
+    try{
+      const blob=originalBlob(p.en); let name=p.basis+p.end, nr=2, da=false;
+      for(;;){
+        if(!benutzt.has(name.toLowerCase())){
+          const alt=await vorhandene(ordner,name);
+          if(!alt) break;
+          if(await gleicherInhalt(alt,blob)){ da=true; break; }
+        }
+        name=`${p.basis} (${nr++})${p.end}`;
+      }
+      benutzt.add(name.toLowerCase());
+      if(da){ schonDa++; continue; }
+      const strom=await (await ordner.getFileHandle(name,{create:true})).createWritable();
+      await strom.write(blob); await strom.close();
+      neu++; if(name!==p.name) umbenannt.push(name);
+    }catch(e){ fehler.push(p.name); }
+  }
+  let text = fehler.length ? "Nicht alle Fotos wurden gespeichert." : `Fertig: Alle ${plan.length} Fotos liegen im Ordner „${ordner.name}“.`;
+  text+=`\n${neu} neu gespeichert`+(schonDa?`, ${schonDa} waren schon da.`:".");
+  if(umbenannt.length) text+=`\nName schon vergeben, daher gespeichert als: ${umbenannt.join("; ")}`;
+  if(fehler.length) text+=`\nNicht gespeichert: ${fehler.join("; ")}`;
+  fotoErgebnis(text, fehler.length);
+}
+async function mitSperre(arbeit){
+  const k=[$("fotosOrdner"),$("fotosZip")]; k.forEach(b=>b.disabled=true);
+  try{ await arbeit(); }catch(e){ fotoErgebnis("Das Speichern hat nicht geklappt: "+e.message,true); }
+  finally{ k.forEach(b=>b.disabled=false); }
+}
+$("fotosOrdner").onclick=async()=>{
+  let ordner;
+  try{ ordner=await window.showDirectoryPicker({id:"fotoliste",mode:"readwrite"}); }
+  catch(e){ if(e.name!=="AbortError") fotoErgebnis("Der Ordner lässt sich hier nicht öffnen. Bitte „Als ZIP-Datei“ verwenden.",true); return; }
+  await mitSperre(()=>inOrdnerSpeichern(ordner));
+};
+$("fotosZip").onclick=()=>mitSperre(async()=>{
+  fotoErgebnis("ZIP-Datei wird erstellt …");
+  const dateien=[];
+  for(const p of dateiPlan()) dateien.push({name:p.name, data:new Uint8Array(await originalBlob(p.en).arrayBuffer())});
+  herunterladen(zipBauen(dateien,"application/zip"), dateiBasis()+" Fotos.zip");
+  fotoErgebnis(`ZIP-Datei mit ${dateien.length} einzelnen Fotos erstellt (Ordner „Downloads“).`);
+});
 
 // ---------- Bild für Word zuschneiden ----------
 function bildFuerExport(en){
